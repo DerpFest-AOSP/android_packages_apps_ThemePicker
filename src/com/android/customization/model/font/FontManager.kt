@@ -24,9 +24,13 @@ import android.widget.Toast
 import com.android.customization.model.CustomizationManager
 import com.android.customization.model.CustomizationManager.Callback
 import com.android.customization.model.CustomizationManager.OptionsFetchedListener
+import com.android.customization.model.ResourceConstants
 import com.android.customization.model.ResourceConstants.ANDROID_PACKAGE
 import com.android.customization.model.ResourceConstants.OVERLAY_CATEGORY_FONT
 import com.android.customization.model.theme.OverlayManagerCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -39,8 +43,24 @@ internal constructor(
 
     private var mActiveOption: FontOption? = null
 
+    private val _currentOption = MutableStateFlow<FontOption?>(null)
+
+    /** The font most recently found or applied, shared by every picker instance. */
+    val currentOption: StateFlow<FontOption?> = _currentOption.asStateFlow()
+
     override fun isAvailable(): Boolean {
         return overlayManager.isAvailable
+    }
+
+    /** True when at least one font overlay is installed besides the system default. */
+    fun hasFontOverlays(): Boolean {
+        return overlayManager
+            .getOverlayPackagesForCategory(
+                OVERLAY_CATEGORY_FONT,
+                UserHandle.myUserId(),
+                *ResourceConstants.getPackagesToOverlay(mContext),
+            )
+            .isNotEmpty()
     }
 
     override fun apply(option: FontOption, callback: Callback?) {
@@ -74,6 +94,7 @@ internal constructor(
 
         callback?.onSuccess()
         mActiveOption = option
+        _currentOption.value = option
     }
 
     override fun fetchOptions(callback: OptionsFetchedListener<FontOption>, reload: Boolean) {
@@ -81,6 +102,7 @@ internal constructor(
         for (option in options) {
             if (isActive(option)) {
                 mActiveOption = option
+                _currentOption.value = option
                 break
             }
         }

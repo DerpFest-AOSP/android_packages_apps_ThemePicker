@@ -19,19 +19,20 @@ package com.android.customization.picker.font.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.android.customization.model.CustomizationManager
 import com.android.customization.model.font.FontManager
 import com.android.customization.model.font.FontOption
 import javax.inject.Inject
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class FontPickerViewModel(private val fontManager: FontManager) : ViewModel() {
 
@@ -46,8 +47,8 @@ class FontPickerViewModel(private val fontManager: FontManager) : ViewModel() {
 
     private val _appliedOption = MutableStateFlow<FontOption?>(null)
 
-    private val _applyEvent = Channel<Unit>(Channel.BUFFERED)
-    val applyEvent = _applyEvent.receiveAsFlow()
+    /** True once a font overlay is installed. The home row stays hidden for the default font alone. */
+    val isFontCustomizationAvailable: Flow<Boolean> = flow { emit(fontManager.hasFontOverlays()) }
 
     val isApplyVisible: StateFlow<Boolean> =
         combine(_selectedOption, _appliedOption) { selected, applied ->
@@ -56,22 +57,13 @@ class FontPickerViewModel(private val fontManager: FontManager) : ViewModel() {
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
-    val onApply: Flow<(suspend () -> Unit)?> =
-        isApplyVisible.map { visible ->
-            if (visible) {
-                suspend {
-                    val option = _selectedOption.value
-                    if (option != null) {
-                        fontManager.apply(option, null)
-                        _appliedOption.value = option
-                        _activeOption.value = option
-                        _applyEvent.trySend(Unit)
-                    }
-                }
-            } else null
-        }
-
     init {
+        viewModelScope.launch {
+            fontManager.currentOption.filterNotNull().collect { option ->
+                _activeOption.value = option
+                _appliedOption.value = option
+            }
+        }
         fontManager.fetchOptions(
             { options ->
                 _fontOptions.value = options
@@ -87,6 +79,28 @@ class FontPickerViewModel(private val fontManager: FontManager) : ViewModel() {
 
     fun selectFont(option: FontOption) {
         _selectedOption.value = option
+    }
+
+    /** Applies the previewed font through [FontManager]. Returns false when nothing changed or apply failed. */
+    fun applySelected(): Boolean {
+        val option = _selectedOption.value ?: return false
+        if (option.packageName == _appliedOption.value?.packageName) return false
+        var success = false
+        fontManager.apply(
+            option,
+            object : CustomizationManager.Callback {
+                override fun onSuccess() {
+                    success = true
+                    _appliedOption.value = option
+                    _activeOption.value = option
+                }
+
+                override fun onError(throwable: Throwable?) {
+                    success = false
+                }
+            },
+        )
+        return success
     }
 
     class Factory @Inject constructor(private val fontManager: FontManager) :

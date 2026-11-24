@@ -29,7 +29,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.constraintlayout.widget.ConstraintSet
@@ -51,7 +50,7 @@ import com.android.customization.picker.color.ui.binder.ColorsFloatingSheetBinde
 import com.android.customization.picker.color.ui.compose.ColorFloatingSheet
 import com.android.customization.picker.color.ui.view.ColorOptionIconView
 import com.android.customization.picker.color.ui.viewmodel.ColorOptionIconViewModel
-import com.android.customization.picker.font.ui.view.FontSectionScreen
+import com.android.customization.picker.font.ui.FontPickerActivity
 import com.android.customization.picker.grid.ui.binder.GridFloatingSheetBinder
 import com.android.customization.picker.icon.ui.binder.AppIconFloatingSheetBinder
 import com.android.customization.picker.icon.ui.binder.ShapeIconViewBinder
@@ -231,10 +230,12 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 .first { it.first == ThemePickerLockCustomizationOption.CLOCK }
                 .second
         val optionClockIcon: ImageView = optionClock.requireViewById(R.id.option_entry_icon)
-        val optionHomeFont: View =
-            homeScreenCustomizationOptionEntries.first { it.first == HOME_FONT }.second
-        val optionHomeFontDescription: TextView =
-            optionHomeFont.requireViewById(R.id.option_entry_description)
+        val optionHomeFont: View? =
+            homeScreenCustomizationOptionEntries.find { it.first == HOME_FONT }?.second
+        val optionHomeFontDescription: TextView? =
+            optionHomeFont?.requireViewById(R.id.option_entry_description)
+        val optionHomeFontPreview: TextView? =
+            optionHomeFont?.requireViewById(R.id.option_entry_font_preview)
 
         val isKeyguardQuickAffordanceEnabled =
             BaseFlags.get(view.context).isKeyguardQuickAffordanceEnabled(view.context)
@@ -361,6 +362,7 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 if (customizationOptionsData.isGridCustomizationAvailable) {
                     optionGridIcon?.setColorFilter(color)
                 }
+                optionHomeFontPreview?.setTextColor(color)
                 if (BaseFlags.get(view.context).isPackThemeEnabled()) {
                     optionPackThemeIconLockDefault?.setColorFilter(color)
                     optionPackThemeIconHomeDefault?.setColorFilter(color)
@@ -385,15 +387,24 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                     }
                 }
 
-                launch {
-                    optionsViewModel.onCustomizeHomeFontClicked.collect {
-                        optionHomeFont.setOnClickListener { _ -> it?.invoke() }
+                optionHomeFont?.let { fontEntry ->
+                    launch {
+                        optionsViewModel.isFontEntryEnabled.collect { enabled ->
+                            fontEntry.setOnClickListener { v ->
+                                if (enabled) {
+                                    v.context.startActivity(
+                                        Intent(v.context, FontPickerActivity::class.java)
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
 
-                launch {
-                    optionsViewModel.fontPickerViewModel.activeOption.collect { option ->
-                        optionHomeFontDescription.text = option?.title.orEmpty()
+                    launch {
+                        optionsViewModel.fontPickerViewModel.activeOption.collect { option ->
+                            optionHomeFontDescription?.text = option?.title.orEmpty()
+                            optionHomeFontPreview?.typeface = option?.headlineFont
+                        }
                     }
                 }
 
@@ -765,14 +776,6 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                     lifecycleOwner,
                 )
             }
-        customizationOptionFloatingSheetViewMap?.get(HOME_FONT)?.let { view ->
-            (view as ComposeView).setContent {
-                FontSectionScreen(
-                    viewModel = optionsViewModel.fontPickerViewModel,
-                    isDark = isSystemInDarkTheme(),
-                )
-            }
-        }
         if (isComposeRefactorEnabled) {
             customizationOptionFloatingSheetViewMap
                 ?.get(ThemePickerLockCustomizationOption.SHORTCUTS)

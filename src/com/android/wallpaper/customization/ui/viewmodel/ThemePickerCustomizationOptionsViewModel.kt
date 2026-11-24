@@ -32,7 +32,6 @@ import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptio
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.APP_ICONS
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.COLORS
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.GRID
-import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.FONT as HOME_FONT
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerLockCustomizationOption.CLOCK
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerLockCustomizationOption.SHORTCUTS
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerLockCustomizationOption.UDFPS_ANIMATION
@@ -117,12 +116,18 @@ constructor(
                 gridPickerViewModel.isGridCustomizationAvailable,
                 appIconPickerViewModel.isIconStyleAvailable,
                 appIconPickerViewModel.isShapeOptionsAvailable,
-            ) { isGridCustomizationAvailable, isIconStyleAvailable, isShapeOptionsAvailable ->
+                fontPickerViewModel.isFontCustomizationAvailable,
+            ) {
+                isGridCustomizationAvailable,
+                isIconStyleAvailable,
+                isShapeOptionsAvailable,
+                isFontCustomizationAvailable ->
                 ThemePickerCustomizationOptionsData(
                     isGridCustomizationAvailable = isGridCustomizationAvailable,
                     isIconStyleAvailable = isIconStyleAvailable,
                     isShapeAvailable = isShapeOptionsAvailable,
                     isColorCustomizationAvailable = !ActivityUtils.isSUWMode(appContext),
+                    isFontCustomizationAvailable = isFontCustomizationAvailable,
                 )
             }
         } else {
@@ -130,12 +135,18 @@ constructor(
                 gridPickerViewModel.isGridCustomizationAvailable,
                 appIconPickerViewModel.isThemedIconAvailable,
                 appIconPickerViewModel.isShapeOptionsAvailable,
-            ) { isGridCustomizationAvailable, isThemedIconAvailable, isShapeOptionsAvailable ->
+                fontPickerViewModel.isFontCustomizationAvailable,
+            ) {
+                isGridCustomizationAvailable,
+                isThemedIconAvailable,
+                isShapeOptionsAvailable,
+                isFontCustomizationAvailable ->
                 ThemePickerCustomizationOptionsData(
                     isGridCustomizationAvailable = isGridCustomizationAvailable,
                     isIconStyleAvailable = isThemedIconAvailable,
                     isShapeAvailable = isShapeOptionsAvailable,
                     isColorCustomizationAvailable = !ActivityUtils.isSUWMode(appContext),
+                    isFontCustomizationAvailable = isFontCustomizationAvailable,
                 )
             }
         }
@@ -271,14 +282,8 @@ constructor(
             }
         }
 
-    val onCustomizeHomeFontClicked: Flow<(() -> Unit)?> =
-        selectedOption.map {
-            if (it == null) {
-                { defaultCustomizationOptionsViewModel.selectOption(HOME_FONT) }
-            } else {
-                null
-            }
-        }
+    /** Fonts open their own preview screen, and only while no floating sheet is showing. */
+    val isFontEntryEnabled: Flow<Boolean> = selectedOption.map { it == null }
 
     val onCustomizeUdfpsAnimationClicked: Flow<(() -> Unit)?> =
         selectedOption.map {
@@ -307,7 +312,6 @@ constructor(
                     CLOCK -> clockPickerViewModel.onApply
                     SHORTCUTS -> keyguardQuickAffordancePickerViewModel2.onApply
                     GRID -> gridPickerViewModel.onApply
-                    HOME_FONT -> fontPickerViewModel.onApply
                     APP_ICONS ->
                         if (BaseFlags.get(appContext).isExtendibleThemeManager()) {
                             appIconPickerViewModel.iconStyleAndShapeOnApply

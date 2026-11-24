@@ -54,18 +54,21 @@
         android:id="@+id/option_entry_icon_container"
         android:layout_width="@dimen/customization_option_entry_icon_size"
         android:layout_height="@dimen/customization_option_entry_icon_size"
+        android:padding="@dimen/customization_option_entry_icon_padding"
         android:background="@drawable/customization_option_entry_icon_background"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <ImageView
-            android:id="@+id/option_entry_icon"
-            android:layout_width="@dimen/customization_option_entry_icon_interior_size"
-            android:layout_height="@dimen/customization_option_entry_icon_interior_size"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_font"
-            android:tint="?android:attr/textColorPrimary"/>
+        <TextView
+            android:id="@+id/option_entry_font_preview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="@string/font_component_option_thumbnail"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="22sp"
+            android:importantForAccessibility="no" />
     </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

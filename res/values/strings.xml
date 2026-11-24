@@ -333,6 +333,21 @@
 
     <string name="font_component_option_thumbnail" translatable="false">Aa</string>
 
+    <!-- Headline sample on the font preview screen. [CHAR LIMIT=60] -->
+    <string name="font_preview_headline">The quick brown fox jumps over the lazy dog</string>
+
+    <!-- Body sample on the font preview screen. [CHAR LIMIT=160] -->
+    <string name="font_preview_body">Your font shows up everywhere, from notifications to settings. Try a few and pick the one that reads best.</string>
+
+    <!-- App name in the sample notification on the font preview screen. [CHAR LIMIT=20] -->
+    <string name="font_preview_notification_app">Messages</string>
+
+    <!-- Sender name in the sample notification on the font preview screen. [CHAR LIMIT=20] -->
+    <string name="font_preview_notification_title">Alex</string>
+
+    <!-- Message text in the sample notification on the font preview screen. [CHAR LIMIT=80] -->
+    <string name="font_preview_notification_text">Running a bit late, see you at 8?</string>
+
     <!-- Dialog box asking the user to confirm if they want to delete the current custom style
         [CHAR_LIMIT=NONE] -->
     <string name="delete_custom_theme_confirmation">Delete Custom style?</string>

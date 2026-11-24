@@ -210,14 +210,16 @@ constructor(
                                 false,
                             )
                     )
-                    add(
-                        HOME_FONT to
-                            layoutInflater.inflate(
-                                R.layout.customization_option_entry_font,
-                                optionContainer,
-                                false,
-                            )
-                    )
+                    if (customizationOptionsData.isFontCustomizationAvailable) {
+                        add(
+                            HOME_FONT to
+                                layoutInflater.inflate(
+                                    R.layout.customization_option_entry_font,
+                                    optionContainer,
+                                    false,
+                                )
+                        )
+                    }
                     if (
                         customizationOptionsData.isIconStyleAvailable ||
                             customizationOptionsData.isShapeAvailable
@@ -264,8 +266,6 @@ constructor(
             BaseFlags.get(context).isKeyguardQuickAffordanceEnabled(bottomSheetContainer.context)
         return buildMap {
             putAll(map)
-
-            put(HOME_FONT, ComposeView(context).also { bottomSheetContainer.addView(it) })
 
             put(
                 CLOCK,
