@@ -261,14 +261,14 @@ open class ColorProvider(private val context: Context, stubPackageName: String) 
                         ThemeStyle.TONAL_SPOT
                     }
                 val uiStyleAndroidPackage =
-                    getItemStringOrNull("uistyle_android_package", bundleName)
+                    getItemStringOrNull("uistyle_android_package_", bundleName)
                 val uiStylePackages = if (style == ThemeStyle.PURE_COLOR) {
                     UIStylePackages(
                         uiStyleAndroidPackage = uiStyleAndroidPackage,
                         uiStyleSettingsPackage =
-                                getItemStringOrNull("uistyle_settings_package", bundleName),
+                                getItemStringOrNull("uistyle_settings_package_", bundleName),
                         uiStyleSystemUiPackage =
-                                getItemStringOrNull("uistyle_systemui_package", bundleName),
+                                getItemStringOrNull("uistyle_systemui_package_", bundleName),
                     )
                 } else null
                 val pureColorPreset = if (style == ThemeStyle.PURE_COLOR) {
@@ -303,13 +303,13 @@ open class ColorProvider(private val context: Context, stubPackageName: String) 
                         )
                     } else {
                         ColorProviderUtil.buildPreset(
-                            context = context,
                             title = title,
                             color = color,
                             // Color option index value starts from 1.
                             index = i + 1,
                             style = style,
                             pureColorPreset = pureColorPreset,
+                            uiStylePackages = uiStylePackages,
                             isColorPickerUpdateEnabled = isColorPickerUpdateEnabled,
                         )
                     }

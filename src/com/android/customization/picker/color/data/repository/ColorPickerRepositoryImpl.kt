@@ -391,6 +391,18 @@ constructor(
                         index = colorOption.index,
                         style = style,
                         pureColorPreset = (colorOption as? ColorOptionImpl)?.pureColorPreset,
+                        uiStylePackages =
+                            ColorProviderUtil.UIStylePackages(
+                                uiStyleAndroidPackage =
+                                    colorOption.packagesByCategory[
+                                        ResourceConstants.OVERLAY_CATEGORY_UI_STYLE_ANDROID],
+                                uiStyleSettingsPackage =
+                                    colorOption.packagesByCategory[
+                                        ResourceConstants.OVERLAY_CATEGORY_UI_STYLE_SETTINGS],
+                                uiStyleSystemUiPackage =
+                                    colorOption.packagesByCategory[
+                                        ResourceConstants.OVERLAY_CATEGORY_UI_STYLE_SYSUI],
+                            ),
                         isColorPickerUpdateEnabled = baseFlags.isColorPickerUpdateEnabled(),
                     )
                 } else {
