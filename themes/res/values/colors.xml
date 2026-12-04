@@ -27,6 +27,7 @@
 
     <!-- fixture del preset boals_ember; NO es el default del fork -->
     <string name="bundle_name_ember">ember</string>
+    <color name="color_primary_ember">#8A101E</color>
     <color name="color_secondary_ember">#8A101E</color>
     <string name="color_style_ember">PURE_COLOR</string>
     <color name="pure_color_tertiary_seed_ember">#8030AC</color>
@@ -35,9 +36,18 @@
 
     <!-- fixture del preset boals_sakura; NO es el default del fork -->
     <string name="bundle_name_sakura">Sakura</string>
+    <color name="color_primary_sakura">#FBD3E9</color>
     <color name="color_secondary_sakura">#FBD3E9</color>
     <string name="color_style_sakura">PURE_COLOR</string>
     <color name="pure_color_tertiary_seed_sakura">#BB377D</color>
     <string name="pure_color_pure_sakura">DARK</string>
     <string name="pure_color_tertiary_pure_sakura">INHERIT</string>
+
+    <string name="bundle_name_christmastest" translatable="false">Jolly</string>
+    <string name="color_style_christmastest" translatable="false">PURE_COLOR</string>
+    <string name="pure_color_pure_christmastest" translatable="false">LIGHT</string>
+    <string name="pure_color_tertiary_pure_christmastest" translatable="false">INHERIT</string>
+    <color name="color_primary_christmastest">#165B33</color>
+    <color name="color_secondary_christmastest">#165B33</color>
+    <color name="pure_color_tertiary_seed_christmastest">#B22222</color>
 </resources>
