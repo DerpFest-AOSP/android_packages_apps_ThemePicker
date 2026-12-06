@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.om.FabricatedOverlay
 import android.content.om.OverlayIdentifier
+import android.content.om.OverlayInfo
 import android.content.om.OverlayManager
 import android.content.om.OverlayManagerTransaction
 import android.graphics.RectF
@@ -35,9 +36,11 @@ import com.android.customization.model.grid.ShapeGridManager
 import com.android.customization.picker.icon.receiver.GlobalIconShapeSyncJobService
 import com.android.wallpaper.picker.di.modules.BackgroundDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,6 +84,7 @@ constructor(
                             .edit()
                             .putBoolean(PREF_ENABLED, true)
                             .putString(PREF_APPLIED_PATH_FINGERPRINT, pathFingerprint)
+                            .putString(PREF_APPLIED_PATH, pathData)
                             .commit()
                     ) {
                         "Failed to persist global icon shape preference"
@@ -92,6 +96,7 @@ constructor(
                             .edit()
                             .putBoolean(PREF_ENABLED, false)
                             .remove(PREF_APPLIED_PATH_FINGERPRINT)
+                            .remove(PREF_APPLIED_PATH)
                             .commit()
                     ) {
                         "Failed to persist global icon shape preference"
@@ -106,26 +111,33 @@ constructor(
             if (!preferences.getBoolean(PREF_ENABLED, true)) {
                 return@withContext Result.success(Unit)
             }
-            runCatching {
-                val selected = shapeGridManager.getShapeOptions().singleOrNull { it.isCurrent }
-                    ?: error("Launcher did not return exactly one selected icon shape")
-                val pathFingerprint = maybeApplyShape(selected.path)
-                if (
-                    preferences.getString(PREF_APPLIED_PATH_FINGERPRINT, null) != pathFingerprint
-                ) {
-                    check(
-                        preferences
-                            .edit()
-                            .putString(
-                                PREF_APPLIED_PATH_FINGERPRINT,
-                                pathFingerprint,
-                            )
-                            .commit()
-                    ) {
-                        "Failed to persist applied icon shape fingerprint"
-                    }
+            val syncResult =
+                runCatching {
+                    val selected =
+                        shapeGridManager.getShapeOptions().singleOrNull { it.isCurrent }
+                            ?: error("Launcher did not return exactly one selected icon shape")
+                    val pathFingerprint = maybeApplyShape(selected.path)
+                    persistAppliedShape(pathFingerprint, selected.path)
+                }.onFailure { error ->
+                    if (error is CancellationException) throw error
+                    Log.e(TAG, "Failed to synchronize global icon shape", error)
                 }
-            }.onFailure { Log.e(TAG, "Failed to synchronize global icon shape", it) }
+            val appliedOverlay = currentOverlayInfo()
+            if (
+                syncResult.isSuccess ||
+                    (appliedOverlay?.isEnabled == true && overlayFileExists(appliedOverlay))
+            ) {
+                // A failed launcher read must not keep rescheduling once the mask file is in use.
+                return@withContext Result.success(Unit)
+            }
+            val restored =
+                runCatching { restoreSavedShape() }
+                    .onFailure { error ->
+                        if (error is CancellationException) throw error
+                        Log.e(TAG, "Failed to restore missing global icon shape overlay", error)
+                    }
+                    .getOrDefault(false)
+            if (restored) Result.success(Unit) else syncResult
         }
 
     /** Schedules a persisted retry after boot or package replacement. */
@@ -158,12 +170,61 @@ constructor(
         return pathFingerprint
     }
 
+    /**
+     * Enabled state and the saved fingerprint both survive an OTA that deletes
+     * /data/resource-cache. The overlay file has to exist as well, or every process keeps
+     * preloading the stale path.
+     */
     private fun isShapeApplied(pathFingerprint: String): Boolean {
-        val userId = UserHandle.myUserId()
-        val identifier = OverlayIdentifier(context.packageName, overlayName(userId))
-        val overlayInfo = overlayManager.getOverlayInfo(identifier, UserHandle.of(userId))
-        return overlayInfo?.isEnabled == true &&
-            preferences.getString(PREF_APPLIED_PATH_FINGERPRINT, null) == pathFingerprint
+        val overlayInfo = currentOverlayInfo()
+        if (overlayInfo?.isEnabled != true) {
+            return false
+        }
+        if (!overlayFileExists(overlayInfo)) {
+            Log.w(TAG, "Global icon shape overlay is missing: ${overlayInfo.baseCodePath}")
+            return false
+        }
+        return preferences.getString(PREF_APPLIED_PATH_FINGERPRINT, null) == pathFingerprint
+    }
+
+    private fun currentOverlayInfo() =
+        overlayManager.getOverlayInfo(
+            OverlayIdentifier(context.packageName, overlayName(UserHandle.myUserId())),
+            UserHandle.of(UserHandle.myUserId()),
+        )
+
+    private fun overlayFileExists(overlayInfo: OverlayInfo?): Boolean {
+        val path = overlayInfo?.baseCodePath ?: return false
+        return path.isNotEmpty() && File(path).isFile
+    }
+
+    private fun persistAppliedShape(pathFingerprint: String, pathData: String) {
+        if (
+            preferences.getString(PREF_APPLIED_PATH_FINGERPRINT, null) == pathFingerprint &&
+                preferences.getString(PREF_APPLIED_PATH, null) == pathData
+        ) {
+            return
+        }
+        check(
+            preferences
+                .edit()
+                .putString(PREF_APPLIED_PATH_FINGERPRINT, pathFingerprint)
+                .putString(PREF_APPLIED_PATH, pathData)
+                .commit()
+        ) {
+            "Failed to persist applied icon shape fingerprint"
+        }
+    }
+
+    /** Rebuilds the FRRO from the last path we successfully applied. */
+    private fun restoreSavedShape(): Boolean {
+        val savedPath = preferences.getString(PREF_APPLIED_PATH, null)
+        if (savedPath.isNullOrEmpty()) {
+            return false
+        }
+        val pathFingerprint = maybeApplyShape(savedPath)
+        persistAppliedShape(pathFingerprint, savedPath)
+        return overlayFileExists(currentOverlayInfo())
     }
 
     private fun pathFingerprint(pathData: String): String =
@@ -229,6 +290,7 @@ constructor(
         private const val PREFERENCES_NAME = "global_icon_shape"
         private const val PREF_ENABLED = "enabled"
         private const val PREF_APPLIED_PATH_FINGERPRINT = "applied_path_fingerprint"
+        private const val PREF_APPLIED_PATH = "applied_path"
         private const val OVERLAY_NAME = "lineage_launcher_icon_shape"
         private const val ANDROID_PACKAGE = "android"
         private const val ICON_MASK_RESOURCE = "android:string/config_icon_mask"

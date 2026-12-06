@@ -65,13 +65,25 @@ constructor(
         // ready, so PreviewUtils#supportsPreview would return false. Only cache previewUtils if it
         // supports previewing. Otherwise, retry when new flow consumers appear.
         if (previewUtils == null) {
-            PreviewUtils(context, authorityMetadataKey, Screen.HOME_SCREEN).let {
-                if (it.supportsPreview()) {
-                    previewUtils = it
-                }
-            }
+            previewUtils = createPreviewUtils()
         }
         emit(previewUtils)
+    }
+
+    private fun createPreviewUtils(): PreviewUtils? {
+        val resolved = PreviewUtils(context, authorityMetadataKey, Screen.HOME_SCREEN)
+        if (resolved.supportsPreview()) {
+            return resolved
+        }
+        // Home metadata can be unresolved while Launcher is still the grid provider.
+        val fallback =
+            PreviewUtils(
+                context = context.applicationContext,
+                authorityMetadataKey = null,
+                authority = LAUNCHER_GRID_AUTHORITY,
+                screen = Screen.HOME_SCREEN,
+            )
+        return fallback.takeIf { it.supportsPreview() }
     }
 
     override val isCustomizationAvailable: Flow<Boolean> = previewUtilsFlow.map { it != null }
@@ -325,5 +337,6 @@ constructor(
         const val COL_IS_DEFAULT: String = "is_default"
         const val COL_PATH: String = "path"
         const val KEY_GRID_ICON_ID: String = "grid_icon_id"
+        private const val LAUNCHER_GRID_AUTHORITY = "com.android.launcher3.grid_control"
     }
 }
