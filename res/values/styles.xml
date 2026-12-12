@@ -18,6 +18,9 @@
 
     <!-- Main themes -->
     <style name="CustomizationTheme" parent="@android:style/Theme.DeviceDefault.Settings">
+        <!-- Required by AppCompat to prevent InflateException when MENU key is pressed. -->
+        <item name="panelMenuListWidth">@dimen/abc_panel_menu_list_width</item>
+
         <item name="colorPrimary">?android:colorPrimary</item>
 
         <item name="android:navigationBarColor">?android:colorPrimaryDark</item>
