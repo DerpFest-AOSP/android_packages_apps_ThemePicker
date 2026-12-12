@@ -26,8 +26,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewStub
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -78,6 +81,23 @@ constructor(
     // Instantiate DarkModeLifecycleUtil for it to observe lifecycle and update DarkModeRepository
     @Inject lateinit var darkModeLifecycleUtil: DarkModeLifecycleUtil
 
+    private val buttonAccessibilityDelegate =
+        object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(
+                host: View,
+                info: AccessibilityNodeInfo,
+            ) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                AccessibilityNodeInfoCompat.wrap(info).setRoleDescription("button")
+            }
+        }
+
+    private fun View.asOptionButton(): View {
+        accessibilityDelegate = buttonAccessibilityDelegate
+        contentDescription = findViewById<TextView>(R.id.option_entry_title)?.text
+        return this
+    }
+
     override fun getOptionEntries(
         customizationOptionsData: CustomizationOptionsData,
         screen: Screen,
@@ -111,7 +131,7 @@ constructor(
                                     R.layout.customization_option_entry_pack_theme,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     add(
@@ -120,7 +140,7 @@ constructor(
                                 R.layout.customization_option_entry_clock,
                                 optionContainer,
                                 false,
-                            )
+                            ).asOptionButton()
                     )
                     if (isKeyguardQuickAffordanceEnabled) {
                         add(
@@ -129,7 +149,7 @@ constructor(
                                     R.layout.customization_option_entry_keyguard_quick_affordance,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     if (isUdfpsAnimationAvailable(optionContainer.context)) {
@@ -139,7 +159,7 @@ constructor(
                                     R.layout.customization_option_entry_udfps_animation,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     if (isUdfpsIconAvailable(optionContainer.context)) {
@@ -149,7 +169,7 @@ constructor(
                                     R.layout.customization_option_entry_udfps_icon,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     add(
@@ -158,7 +178,7 @@ constructor(
                                 R.layout.customization_option_entry_lock_screen_notifications,
                                 optionContainer,
                                 false,
-                            )
+                            ).asOptionButton()
                     )
                     add(
                         MORE_LOCK_SCREEN_SETTINGS to
@@ -166,7 +186,7 @@ constructor(
                                 R.layout.customization_option_entry_more_lock_settings,
                                 optionContainer,
                                 false,
-                            )
+                            ).asOptionButton()
                     )
                 }
             HOME_SCREEN ->
@@ -179,7 +199,7 @@ constructor(
                                     R.layout.customization_option_entry_screen_saver,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     if (BaseFlags.get(context).isPackThemeEnabled() && showPackEntry) {
@@ -189,7 +209,7 @@ constructor(
                                     R.layout.customization_option_entry_pack_theme,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     if (customizationOptionsData.isColorCustomizationAvailable) {
@@ -199,7 +219,7 @@ constructor(
                                     R.layout.customization_option_entry_colors,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     add(
@@ -208,7 +228,7 @@ constructor(
                                 R.layout.customization_option_entry_color_contrast,
                                 optionContainer,
                                 false,
-                            )
+                            ).asOptionButton()
                     )
                     if (customizationOptionsData.isFontCustomizationAvailable) {
                         add(
@@ -217,7 +237,7 @@ constructor(
                                     R.layout.customization_option_entry_font,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                     if (
@@ -230,7 +250,7 @@ constructor(
                                     R.layout.customization_option_entry_app_icons,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     if (customizationOptionsData.isGridCustomizationAvailable) {
                         add(
@@ -239,7 +259,7 @@ constructor(
                                     R.layout.customization_option_entry_grid,
                                     optionContainer,
                                     false,
-                                )
+                                ).asOptionButton()
                         )
                     }
                 }
