@@ -62,14 +62,14 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -159,7 +159,7 @@ constructor(
 
     override val selectedOption = defaultCustomizationOptionsViewModel.selectedOption
 
-    private val loopCount = MutableSharedFlow<Int>(replay = 1).apply { onStart { emit(0) } }
+    private val loopCount = MutableSharedFlow<Int>(replay = 1)
 
     /**
      * Continues the preview loop animation for 3 additional loops from when this function is
@@ -179,31 +179,33 @@ constructor(
             if (
                 it == ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.COLORS
             ) {
-                var loopPreviews: Job? = null
-                var increment: Job? = null
-                loopCount.transformLatest { count ->
-                    val screenList = WorkspacePreviewScreen.entries
-                    // Loop count was updated, cancel increment job that was started previously
-                    increment?.cancel()
-                    // Complete the previous loop animation before the new iteration
-                    loopPreviews?.join()
-                    if (count <= MAX_PREVIEW_LOOP_COUNT) {
-                        loopPreviews =
-                            viewModelScope.launch {
-                                if (count < MAX_PREVIEW_LOOP_COUNT) {
-                                    for (idx in screenList.indices) {
-                                        emit(screenList[idx])
-                                        delay(PREVIEW_LOOP_DURATION)
+                channelFlow {
+                    var loopPreviews: Job? = null
+                    var increment: Job? = null
+                    loopCount.collectLatest { count ->
+                        val screenList = WorkspacePreviewScreen.entries
+                        // Loop count was updated, cancel increment job that was started previously
+                        increment?.cancel()
+                        // Complete the previous loop animation before the new iteration
+                        loopPreviews?.join()
+                        if (count <= MAX_PREVIEW_LOOP_COUNT) {
+                            loopPreviews =
+                                launch {
+                                    if (count < MAX_PREVIEW_LOOP_COUNT) {
+                                        for (idx in screenList.indices) {
+                                            send(screenList[idx])
+                                            delay(PREVIEW_LOOP_DURATION)
+                                        }
+                                    } else {
+                                        send(WorkspacePreviewScreen.LAUNCHER)
                                     }
-                                } else {
-                                    emit(WorkspacePreviewScreen.LAUNCHER)
                                 }
-                            }
-                        increment =
-                            viewModelScope.launch {
-                                loopPreviews?.join()
-                                loopCount.emit(count + 1)
-                            }
+                            increment =
+                                launch {
+                                    loopPreviews?.join()
+                                    loopCount.emit(count + 1)
+                                }
+                        }
                     }
                 }
             } else {
